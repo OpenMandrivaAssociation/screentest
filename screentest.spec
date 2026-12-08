@@ -1,18 +1,22 @@
 Summary: The CRT screen quality testing utility
 Name: screentest
-Version: 2.0
-Release: 5
+Version: 2.1
+Release: 1
 License: GPLv2
 Group: System/X11
-Source: http://downloads.sourceforge.net/project/%{name}/%{name}/%{version}/%{name}-%{version}.tar.gz
+# 2.1 upstream tree. Debian snapshot of that release:
+# https://snapshot.debian.org/file/d40a0df3910302494179a5c9ed6f676b5581e534
+Source: %{name}-%{version}.tar.gz
 URL: https://sourceforge.net/projects/%{name}/
 BuildRequires:	autoconf
 BuildRequires:	automake
-BuildRequires:	libtool-base
-BuildRequires:	slibtool
+BuildRequires:	gettext
+BuildRequires:	gettext-devel
+BuildRequires:	glib-gettextize
+BuildRequires:	intltool
 BuildRequires:	make
-BuildRequires: pkgconfig(gtk+-2.0)
-BuildRequires: pkgconfig(libglade-2.0)
+BuildRequires:	pkgconfig(glib-2.0)
+BuildRequires:	pkgconfig(gtk+-2.0)
 
 
 %description
@@ -22,10 +26,22 @@ to evaluate the quality of your CRT/LCD monitor (sharpness, linearity, etc).
 
 %prep
 %setup -q
+# AC_PROG_CC_C99 is gone from autoconf, and this program does not build a library.
+sed -i \
+	-e 's/AC_PROG_CC_C99/AC_PROG_CC/' \
+	-e '/AC_PROG_LIBTOOL/d' \
+	configure.ac
+sed -i 's/-export-dynamic/-Wl,--export-dynamic/' Makefile.am
 
 %build
-export LDFLAGS="-lgmodule-2.0"
-%configure2_5x
+mkdir -p build-aux
+echo no | glib-gettextize --force --copy
+intltoolize --copy --force --automake
+aclocal -I build-aux
+autoheader
+automake --add-missing --copy --foreign
+autoconf
+%configure
 %make
 
 %install
@@ -34,9 +50,9 @@ export LDFLAGS="-lgmodule-2.0"
 
 %files -f %{name}.lang
 %defattr(-, root,root)
-%doc AUTHORS COPYING ChangeLog NEWS README
+%doc AUTHORS COPYING NEWS README.md NEW_TESTS.md
 %{_bindir}/%{name}
-%{_datadir}/%{name}/%{name}.glade
+%{_datadir}/%{name}/%{name}.ui
 %dir %{_datadir}/%{name}/
 
 
